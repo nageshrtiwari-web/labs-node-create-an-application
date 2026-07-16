@@ -6,6 +6,7 @@ const cookieParser = require("cookie-parser");
 const logger = require("morgan");
 const path = require("path");
 const { createServer } = require("http");
+const { auth, requiresAuth } = require("express-openid-connect");
 
 
 const {
@@ -38,6 +39,20 @@ app.use(
   })
 );
 
+app.use(
+    auth({
+        authorizationParams: {
+            response_type: 'code',
+        },
+        secret: SESSION_SECRET,
+        auth0Logout: true,
+        baseURL: APP_URL,
+        issuerBaseURL: ISSUER_BASE_URL,
+authRequired: false,
+        clientID: CLIENT_ID,
+    })
+);
+
 const expenses = [
   {
     date: new Date(),
@@ -60,7 +75,7 @@ app.get("/", async (req, res) => {
 });
 
 // 👇 add requiresAuth middlware to these private routes  👇
-
+ requiresAuth(),
 app.get("/user", async (req, res) => {
   res.render("user", {
     user: req.oidc && req.oidc.user,
@@ -69,7 +84,7 @@ app.get("/user", async (req, res) => {
     refresh_token: req.oidc && req.oidc.refreshToken,
   });
 });
-
+ requiresAuth(),
 app.get("/expenses", async (req, res, next) => {
   res.render("expenses", {
     user: req.oidc && req.oidc.user,
